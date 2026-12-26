@@ -382,6 +382,8 @@ For a universal Mac build (Intel + Apple Silicon), run `npm run tauri build -- -
 
 On Windows, `npm run portable:win` builds the release executable without creating installers, then copies it to `portable\Dualion.exe` with a `portable.dat` marker. Run it from that folder; settings and data stay beside the executable. WebView2 Runtime is required. The script reuses Cargo's release build cache to make subsequent builds faster.
 
+The portable build updates itself from the releases of this fork. To make a release, raise `FORK_REVISION` in `src-tauri/src/update.rs` (back to 1 after merging a new upstream version) and run `npm run release:portable`. It builds the app and puts a ZIP and its signature (`.sig`) into `src-tauri/target/fork-release`; attach both to a GitHub release tagged `fork-v<version>-<revision>`. The signing key is read from `~/.dualion-signing/dualion-fork.key` and must never be committed.
+
 GitHub Actions (`.github/workflows/release.yml`) builds installers for both platforms when you push a `v*` tag.
 
 To distribute the app beyond your own machine, sign it: Developer ID and notarization on macOS, Authenticode on Windows. The signing variables are documented in `release.yml`.

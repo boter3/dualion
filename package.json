@@ -11,7 +11,8 @@
     "test": "vitest run",
     "icons": "node scripts/make-icon.mjs",
     "tauri": "tauri",
-    "portable:win": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-portable.ps1"
+    "portable:win": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/build-portable.ps1",
+    "release:portable": "powershell -NoProfile -ExecutionPolicy Bypass -File scripts/release-portable.ps1"
   },
   "dependencies": {
     "@lucide/svelte": "^1.59.0",

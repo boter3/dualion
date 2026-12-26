@@ -19,7 +19,7 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::Arc;
 use tauri::ipc::{Channel, Response};
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Emitter, State};
 
 pub struct AppState {
     pub remote: Arc<RemoteRegistry>,
@@ -72,6 +72,30 @@ pub fn app_info(app: AppHandle, state: State<'_, AppState>) -> AppInfo {
 pub async fn check_update(app: AppHandle) -> AppResult<crate::update::UpdateInfo> {
     let current = app.package_info().version.to_string();
     blocking(move || crate::update::check(&current)).await
+}
+
+/// Installs the update offered by `check_update` and restarts (Windows
+/// portable build). Reports the download as `update-progress` [done, total].
+#[tauri::command]
+pub async fn install_update(app: AppHandle, state: State<'_, AppState>, version: String) -> AppResult<()> {
+    let current = app.package_info().version.to_string();
+    let jobs = state.jobs.clone();
+    let emitter = app.clone();
+    blocking(move || {
+        let progress = |done: u64, total: u64| {
+            let _ = emitter.emit("update-progress", [done, total]);
+        };
+        crate::update::install(&current, &version, || jobs.active_count() > 0, progress)
+    })
+    .await?;
+    app.exit(0);
+    Ok(())
+}
+
+/// The UI has started.
+#[tauri::command]
+pub async fn app_ready() {
+    let _ = blocking(|| Ok(crate::update::finish())).await;
 }
 
 /// Dark desktop theme (Linux; None elsewhere, where the web view knows).

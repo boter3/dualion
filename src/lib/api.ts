@@ -101,6 +101,8 @@ export const api = {
   /** `watch`: opened for editing, a remote file is uploaded back when saved. */
   materialize: (location: BackendLocation, watch = false) => invoke<string>('materialize', { location, watch }),
   checkUpdate: () => invoke<UpdateInfo>('check_update'),
+  installUpdate: (version: string) => invoke<void>('install_update', { version }),
+  appReady: () => invoke<void>('app_ready'),
   systemDark: () => invoke<boolean | null>('system_dark'),
   setAttrs: (paths: string[], files: AttrChange | null, dirs: AttrChange | null, recursive: boolean) =>
     invoke<void>('set_attrs', { paths, files, dirs, recursive }),
@@ -204,6 +206,8 @@ export interface UpdateInfo {
   current: string;
   latest: string;
   available: boolean;
+  /** Dualion can install it itself (Windows portable build). */
+  installable: boolean;
   url: string;
   notes: string;
 }

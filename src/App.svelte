@@ -245,6 +245,8 @@
         const w = getCurrentWindow();
         await w.show();
         await w.setFocus();
+        // An update that got this far works: the replaced version is deleted.
+        void api.appReady();
       }
     })();
 

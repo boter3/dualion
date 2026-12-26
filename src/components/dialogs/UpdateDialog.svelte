@@ -1,10 +1,12 @@
 <script lang="ts">
-  // A newer version is out: what changed and where to download it.
-  import { untrack } from 'svelte';
+  // A newer version is out: what changed, and installing it (Windows portable
+  // build) or where to download it.
+  import { listen } from '@tauri-apps/api/event';
+  import { onMount, untrack } from 'svelte';
   import { api, type UpdateInfo } from '../../lib/api';
   import { t } from '../../lib/i18n/index.svelte';
   import { settings } from '../../lib/state/settings.svelte';
-  import { showError } from '../../lib/state/ui.svelte';
+  import { showError, toast } from '../../lib/state/ui.svelte';
   import Modal from './Modal.svelte';
 
   let { info, close }: { info: UpdateInfo; close: (r: null) => void } = $props();
@@ -60,6 +62,37 @@
     close(null);
   }
 
+  let installing = $state(false);
+  let percent = $state('');
+
+  onMount(() => {
+    const un = listen<[number, number]>('update-progress', ({ payload: [done, total] }) => {
+      percent = total ? `${Math.floor((100 * done) / total)} %` : '';
+    });
+    return () => void un.then((f) => f());
+  });
+
+  /** Dualion restarts by itself when this succeeds. */
+  async function install() {
+    if (installing) return;
+    installing = true;
+    percent = '';
+    try {
+      if (await api.activeJobs()) toast(t('update.busy'), 'info');
+      else return await api.installUpdate(u.latest);
+    } catch (e) {
+      showError(e);
+    }
+    installing = false;
+  }
+
+  const submit = u.installable ? install : download;
+
+  /** The dialog stays while the update is being installed. */
+  function dismiss() {
+    if (!installing) close(null);
+  }
+
   function skip() {
     settings.skipVersion = u.latest;
     close(null);
@@ -80,7 +113,7 @@
   {/each}
 {/snippet}
 
-<Modal title={t('update.title', { version: u.latest })} width={560} onclose={() => close(null)} onsubmit={download}>
+<Modal title={t('update.title', { version: u.latest })} width={560} onclose={dismiss} onsubmit={submit}>
   <p class="lead">{t('update.lead', { latest: u.latest, current: u.current })}</p>
   {#if notes.length}
     <div class="notes">
@@ -98,9 +131,15 @@
     </div>
   {/if}
   {#snippet footer()}
-    <button class="btn b-extra" onclick={skip}>{t('update.skip')}</button>
-    <button class="btn b-cancel" onclick={() => close(null)}>{t('update.later')}</button>
-    <button class="btn primary b-primary" onclick={download}>{t('update.download')}</button>
+    <button class="btn b-extra" disabled={installing} onclick={skip}>{t('update.skip')}</button>
+    <button class="btn b-cancel" disabled={installing} onclick={dismiss}>{t('update.later')}</button>
+    {#if u.installable}
+      <button class="btn primary b-primary" disabled={installing} onclick={install}>
+        {installing ? t('update.downloading', { percent }) : t('update.install')}
+      </button>
+    {:else}
+      <button class="btn primary b-primary" onclick={download}>{t('update.download')}</button>
+    {/if}
   {/snippet}
 </Modal>
 

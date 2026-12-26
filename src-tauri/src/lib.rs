@@ -102,6 +102,7 @@ fn detect_portable_dir() -> Option<std::path::PathBuf> {
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
+    update::wait_for_previous();
     let portable_dir = detect_portable_dir();
     if let Some(ref p) = portable_dir {
         // Redirect WebView2 data folder on Windows so no browser cache/state leaks to the host machine.
@@ -271,6 +272,8 @@ pub fn run() {
             commands::volumes,
             commands::system_dark,
             commands::check_update,
+            commands::install_update,
+            commands::app_ready,
             commands::set_attrs,
             commands::space,
             commands::dir_size,
